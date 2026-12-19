@@ -1,0 +1,2 @@
+description: Use this package when you read or write a JSON Web Key or a JSON Web Key Set (RFC 7517), such as the key set an OpenID provider publishes, and need an RSA public key from it to verify a signature.
+class: standard
