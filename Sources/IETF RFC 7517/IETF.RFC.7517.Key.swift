@@ -1,5 +1,6 @@
 public import Byte
 public import IETF_RFC
+public import IETF_RFC_3986
 public import IETF_RFC_8259
 
 extension IETF.RFC.`7517` {
@@ -16,7 +17,7 @@ extension IETF.RFC.`7517` {
 
         public let identifier: String?
 
-        public let url: String?
+        public let url: IETF.RFC.`3986`.URI?
 
         public let chain: [[Byte]]?
 
@@ -60,7 +61,15 @@ extension IETF.RFC.`7517` {
             self.operations = operations
             self.algorithm = try IETF.RFC.`7517`.JSON.optionalString(json, "alg")
             self.identifier = try IETF.RFC.`7517`.JSON.optionalString(json, "kid")
-            self.url = try IETF.RFC.`7517`.JSON.optionalString(json, "x5u")
+            var url: IETF.RFC.`3986`.URI?
+            if let text = try IETF.RFC.`7517`.JSON.optionalString(json, "x5u") {
+                do throws(IETF.RFC.`3986`.Error) {
+                    url = try IETF.RFC.`3986`.URI(text)
+                } catch {
+                    throw .init(reason: "the member 'x5u' is not a URI")
+                }
+            }
+            self.url = url
             self.chain = chain
             self.thumbprint = try Self.thumbprint(json, "x5t", length: 20)
             self.thumbprintSHA256 = try Self.thumbprint(json, "x5t#S256", length: 32)
