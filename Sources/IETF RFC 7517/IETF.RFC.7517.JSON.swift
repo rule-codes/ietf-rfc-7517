@@ -1,4 +1,3 @@
-import ASCII
 import Byte
 import IETF_RFC
 import IETF_RFC_4648
@@ -55,6 +54,7 @@ extension IETF.RFC.`7517`.JSON {
             throw .init(reason: "the member '\(key)' is not an array")
         }
         var strings: [String] = []
+        strings.reserveCapacity(array.count)
         for element in array {
             guard let string = element.string else {
                 throw .init(reason: "the member '\(key)' holds a value that is not a string")
@@ -64,9 +64,31 @@ extension IETF.RFC.`7517`.JSON {
         return strings
     }
 
+    static func certificates(
+        _ object: IETF.RFC.`8259`.Object,
+        _ key: String
+    ) throws(IETF.RFC.`7517`.Error) -> [[Byte]]? {
+        guard let value = object[key] else { return nil }
+        guard let array = value.array else {
+            throw .init(reason: "the member '\(key)' is not an array")
+        }
+        guard !array.isEmpty else {
+            throw .init(reason: "the member '\(key)' is empty")
+        }
+        var certificates: [[Byte]] = []
+        certificates.reserveCapacity(array.count)
+        for element in array {
+            guard let string = element.string else {
+                throw .init(reason: "the member '\(key)' holds a value that is not a string")
+            }
+            certificates.append(try base64(string, member: key))
+        }
+        return certificates
+    }
+
     static func base64URL(_ text: String, member: String) throws(IETF.RFC.`7517`.Error) -> [Byte] {
-        guard let bytes = IETF.RFC.`4648`.Base64.URL.decode(text, strictness: .strict),
-            String(ascii: IETF.RFC.`4648`.Base64.URL.encode(bytes, padding: .omitted)) == text
+        guard !text.utf8.contains(UInt8(ascii: "=")),
+            let bytes = IETF.RFC.`4648`.Base64.URL.decode(text, strictness: .strict)
         else {
             throw .init(reason: "the member '\(member)' is not unpadded Base64URL")
         }
@@ -74,9 +96,7 @@ extension IETF.RFC.`7517`.JSON {
     }
 
     static func base64(_ text: String, member: String) throws(IETF.RFC.`7517`.Error) -> [Byte] {
-        guard let bytes = IETF.RFC.`4648`.Base64.decode(text, strictness: .strict),
-            String(ascii: IETF.RFC.`4648`.Base64.encode(bytes, padding: .included)) == text
-        else {
+        guard let bytes = IETF.RFC.`4648`.Base64.decode(text, strictness: .strict, padding: .included) else {
             throw .init(reason: "the member '\(member)' holds a value that is not padded Base64")
         }
         return bytes

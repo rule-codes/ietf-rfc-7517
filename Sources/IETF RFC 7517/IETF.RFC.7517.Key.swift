@@ -35,8 +35,8 @@ extension IETF.RFC.`7517` {
             let use = try IETF.RFC.`7517`.JSON.optionalString(json, "use")
             let operations = try IETF.RFC.`7517`.JSON.strings(json, "key_ops")
             if let operations {
-                var seen: Swift.Set<String> = []
-                for operation in operations where !seen.insert(operation).inserted {
+                for (index, operation) in operations.enumerated()
+                where operations[..<index].contains(operation) {
                     throw .init(reason: "the member 'key_ops' holds '\(operation)' twice")
                 }
                 if let use, let allowed = Self.operations[use] {
@@ -45,17 +45,7 @@ extension IETF.RFC.`7517` {
                     }
                 }
             }
-            var chain: [[Byte]]?
-            if let certificates = try IETF.RFC.`7517`.JSON.strings(json, "x5c") {
-                guard !certificates.isEmpty else {
-                    throw .init(reason: "the member 'x5c' is empty")
-                }
-                var decoded: [[Byte]] = []
-                for certificate in certificates {
-                    decoded.append(try IETF.RFC.`7517`.JSON.base64(certificate, member: "x5c"))
-                }
-                chain = decoded
-            }
+            let chain = try IETF.RFC.`7517`.JSON.certificates(json, "x5c")
             self.type = type
             self.use = use
             self.operations = operations
