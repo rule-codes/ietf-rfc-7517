@@ -4,7 +4,7 @@ public import IETF_RFC_8259
 
 extension IETF.RFC.`7517`.Key {
 
-    @frozen public struct Set: Hashable, Sendable {
+    @frozen public struct Set: Hashable {
 
         public let keys: [IETF.RFC.`7517`.Key]
 
@@ -36,10 +36,6 @@ extension IETF.RFC.`7517`.Key.Set {
 
     public init(_ bytes: [Byte]) throws(IETF.RFC.`7517`.Error) {
         try self.init(json: IETF.RFC.`7517`.JSON.object(bytes, part: "key set"))
-    }
-
-    public var bytes: [Byte] {
-        IETF.RFC.`7517`.JSON.bytes(json)
     }
 
     public func key(identifier: String) -> IETF.RFC.`7517`.Key? {

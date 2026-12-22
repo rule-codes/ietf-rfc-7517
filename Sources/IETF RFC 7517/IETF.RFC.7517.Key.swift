@@ -5,7 +5,7 @@ public import IETF_RFC_8259
 
 extension IETF.RFC.`7517` {
 
-    @frozen public struct Key: Hashable, Sendable {
+    @frozen public struct Key: Hashable {
 
         public let type: String
 
@@ -81,10 +81,6 @@ extension IETF.RFC.`7517`.Key {
 
     public var bytes: [Byte] {
         IETF.RFC.`7517`.JSON.bytes(json)
-    }
-
-    public subscript(_ member: String) -> IETF.RFC.`8259`.Value? {
-        json[member]
     }
 
     private static func thumbprint(
