@@ -47,8 +47,8 @@
 
         @Test
         func `Key.bytes writes the JSON of the key`() {
-            // CEILING: the encoder of RFC 8259 grows a [UInt8] buffer, which is then copied into the bytes.
-            Self.record("IETF.RFC.`7517`.Key.bytes", expected: 6) { Benchmark.consume(Self.key?.bytes) }
+            // CEILING: the encoder of RFC 8259 fills one [UInt8], which is then copied into the bytes.
+            Self.record("IETF.RFC.`7517`.Key.bytes", expected: 2) { Benchmark.consume(Self.key?.bytes) }
         }
 
         @Test
@@ -82,8 +82,8 @@
 
         @Test
         func `Key.Set.bytes writes the JSON of the key set`() {
-            // CEILING: the encoder of RFC 8259 grows a [UInt8] buffer, which is then copied into the bytes.
-            Self.record("IETF.RFC.`7517`.Key.Set.bytes", expected: 6) { Benchmark.consume(Self.keys?.bytes) }
+            // CEILING: the encoder of RFC 8259 fills one [UInt8], which is then copied into the bytes.
+            Self.record("IETF.RFC.`7517`.Key.Set.bytes", expected: 2) { Benchmark.consume(Self.keys?.bytes) }
         }
 
         @Test
