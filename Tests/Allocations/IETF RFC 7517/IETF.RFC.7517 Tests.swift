@@ -52,14 +52,6 @@
         }
 
         @Test
-        func `Key.rsa() decodes the modulus and the exponent`() {
-            // CEILING: the RSA key of RFC 8017 takes [UInt8] and computes with big integers.
-            Self.record("IETF.RFC.`7517`.Key.rsa()", expected: 185) {
-                do { Benchmark.consume(try Self.key?.rsa()) } catch {}
-            }
-        }
-
-        @Test
         func `Key.subscript(_:) looks up a member`() {
             Self.record("IETF.RFC.`7517`.Key.subscript(_:)", expected: 0) { Benchmark.consume(Self.key?["kid"]) }
         }

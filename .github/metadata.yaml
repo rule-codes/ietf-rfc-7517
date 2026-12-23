@@ -1,2 +1,2 @@
-description: Use this package when you read or write a JSON Web Key or a JSON Web Key Set (RFC 7517), such as the key set an OpenID provider publishes, and need an RSA public key from it to verify a signature.
+description: Use this package when you read or write a JSON Web Key or a JSON Web Key Set (RFC 7517), such as the key set an OpenID provider publishes. ietf-rfc-7518 turns such a key into the key that signs or checks a signature.
 class: standard

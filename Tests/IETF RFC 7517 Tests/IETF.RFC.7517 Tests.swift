@@ -14,13 +14,6 @@ extension `IETF.RFC.7517 Tests` {
         Array(text.utf8).map(Byte.init(bitPattern:))
     }
 
-    static func hex(_ text: String) -> [UInt8] {
-        let digits = Array(text.utf8)
-        return stride(from: 0, to: digits.count, by: 2).map { index in
-            UInt8(String(decoding: digits[index..<index + 2], as: UTF8.self), radix: 16) ?? 0
-        }
-    }
-
     static let github =
         #"{"keys":[{"kty":"RSA","alg":"RS256","use":"sig","kid":"cc413527-173f-5a05-976e-9c52b1d7b43"#
         + #"1","n":"w4M936N3ZxNaEblcUoBm-xu0-V9JxNx5S7TmF0M3SBK-2bmDyAeDdeIOTcIVZHG-ZX9N9W0u1yWafgWewH"#
@@ -91,22 +84,6 @@ extension `IETF.RFC.7517 Tests` {
         + "Qnk0VZ7I2NbuT4-t0Tzu0F3oClog-dRGJFBmDd45kkKcnQNbDjP5gLwLsoqTPqkiW1Zb3RbOYLmJjqsQyrsabIdSNt"
         + "U33faeGtrSstx30m4GLiZfHghiIJwHPtk7g79OSJmM8Sr6jcEbqvB_YAzezb9GgOCFzZZwBw"
 
-    static let der =
-        "3082010a0282010100e53eef00d8009a47f030595074d94c8f24c133a856e74cf2e0c6798dad953af64416c485"
-        + "1069351226170915765f5bd3ac026e6bfa24a92e753f39eae03ce47d995fecf4f782308efcf09059ee4eced29e"
-        + "228332c58087b25e084a351186f725a011b870bec2bc1519583c8e3bb723ea196dce21ec4014c0924bbae1f35f"
-        + "3fe6aec6ae5c3ffa78427934559ec8d8d6ee4f8fadd13ceed05de80a5a20f9d4462450660dde3992429c9d035b"
-        + "0e33f980bc0bb28a933ea9225b565bdd16ce60b9898eab10cabb1a6c875236d537ddf69e1adad2b2dc77d26e06"
-        + "2e265f1e0862209c073ed93b83bf4e48998cf12afa8dc11baaf07f600cdecdbf4680e085cd9670070203010001"
-
-    static let signature =
-        "8a7290b275894a7f0bc70620497fad4c335d2837921b6dd33b8db5f7f31b584c90fc0f6d5f061c3ed4710220c5"
-        + "ab1a4bc9c8c41566a022aec5249224744c0e5bf2b16181b988711c8f3d4aa59a9780df68affaf1746b1c1307a1"
-        + "26daf3d9551619997aefb1b5e84ba31a0ca730b23c7cd9db21bdb8220779cb74156d2e4525096358c08c87dd5b"
-        + "dfa2c6488ddf36830ccbd600335f77c9a48987f32c19e16759d9c46818f2bcdd66cd4f1bf2514fa34fcd34d714"
-        + "e4546ce5eeba58746336972050a298f7ef62d85f32900b693dff088852836237e89bc450f812fea4a5e618dd98"
-        + "e6525d0aee28b61cb27af846e3784c0e90b55a6cf87e334b3054c7b3cd092a"
-
     static var key: String {
         #"{"kty":"RSA","use":"sig","alg":"RS256","kid":"test","n":""# + modulus + #"","e":"AQAB"}"#
     }
@@ -123,28 +100,10 @@ extension `IETF.RFC.7517 Tests`.Unit {
             #expect(key.use == "sig")
             #expect(key.algorithm == "RS256")
             #expect(key.identifier != nil)
-            let rsa = try key.rsa()
-            #expect(rsa.bits == 2048)
-            #expect(rsa.exponent == Integer(65_537))
         }
         let second = try #require(set.key(identifier: "38826b17-6a30-5f9b-b169-8beb8202f723"))
         #expect(second.chain?.count == 1)
         #expect(second.thumbprint?.count == 20)
-    }
-
-    @Test
-    func `the RSA key of a JWK verifies a signature its private key made`() throws {
-        let key = try IETF.RFC.`7517`.Key(`IETF.RFC.7517 Tests`.bytes(`IETF.RFC.7517 Tests`.key)).rsa()
-        let signature = `IETF.RFC.7517 Tests`.hex(`IETF.RFC.7517 Tests`.signature)
-        let message = Array("rule.codes".utf8)
-        #expect(IETF.RFC.`8017`.RSASSA.PKCS1(.sha256).verify(signature, for: message, key: key))
-        #expect(!IETF.RFC.`8017`.RSASSA.PKCS1(.sha256).verify(signature, for: message + [0], key: key))
-    }
-
-    @Test
-    func `the RSA key of a JWK is the RSAPublicKey OpenSSL writes`() throws {
-        let key = try IETF.RFC.`7517`.Key(`IETF.RFC.7517 Tests`.bytes(`IETF.RFC.7517 Tests`.key)).rsa()
-        #expect(key.der == `IETF.RFC.7517 Tests`.hex(`IETF.RFC.7517 Tests`.der))
     }
 
     @Test
@@ -205,19 +164,5 @@ extension `IETF.RFC.7517 Tests`.`Edge Case` {
     func `a key set ignores members that are not keys`() throws {
         let set = try IETF.RFC.`7517`.Key.Set(`IETF.RFC.7517 Tests`.bytes(#"{"keys":[{"kty":"oct"},{"kid":"x"},3]}"#))
         #expect(set.keys.count == 1)
-    }
-
-    @Test
-    func `an RSA modulus with a leading zero octet is refused`() {
-        #expect(throws: IETF.RFC.`7517`.Error.self) {
-            try IETF.RFC.`7517`.Key(`IETF.RFC.7517 Tests`.bytes(#"{"kty":"RSA","n":"AAEC","e":"AQAB"}"#)).rsa()
-        }
-    }
-
-    @Test
-    func `a key of another type has no RSA key`() {
-        #expect(throws: IETF.RFC.`7517`.Error.self) {
-            try IETF.RFC.`7517`.Key(`IETF.RFC.7517 Tests`.bytes(#"{"kty":"EC","crv":"P-256"}"#)).rsa()
-        }
     }
 }
