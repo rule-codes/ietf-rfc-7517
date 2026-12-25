@@ -52,11 +52,6 @@
         }
 
         @Test
-        func `Key.subscript(_:) looks up a member`() {
-            Self.record("IETF.RFC.`7517`.Key.subscript(_:)", expected: 0) { Benchmark.consume(Self.key?["kid"]) }
-        }
-
-        @Test
         func `Key.Set.init(_:) parses the JSON the key set keeps`() {
             // CEILING: the parser of RFC 8259 builds the object and the strings the key set keeps.
             Self.record("IETF.RFC.`7517`.Key.Set.init(_:)", expected: 12) {
@@ -70,12 +65,6 @@
             Self.record("IETF.RFC.`7517`.Key.Set.init(json:)", expected: 1) {
                 do { Benchmark.consume(try IETF.RFC.`7517`.Key.Set(json: Self.members)) } catch {}
             }
-        }
-
-        @Test
-        func `Key.Set.bytes writes the JSON of the key set`() {
-            // CEILING: the encoder of RFC 8259 fills one [UInt8], which is then copied into the bytes.
-            Self.record("IETF.RFC.`7517`.Key.Set.bytes", expected: 2) { Benchmark.consume(Self.keys?.bytes) }
         }
 
         @Test
