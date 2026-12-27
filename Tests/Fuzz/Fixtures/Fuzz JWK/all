@@ -1,0 +1,1 @@
+{"kty":"oct","use":"enc","key_ops":["wrapKey","deriveBits"],"alg":"A128KW","kid":"k","x5u":"https://example.com/k","x5c":["AQID","BA=="],"x5t":"AAAAAAAAAAAAAAAAAAAAAAAAAAA","x5t#S256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
