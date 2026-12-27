@@ -111,6 +111,48 @@ extension `IETF.RFC.7517 Tests`.Unit {
         let key = try IETF.RFC.`7517`.Key(`IETF.RFC.7517 Tests`.bytes(`IETF.RFC.7517 Tests`.key))
         #expect(try IETF.RFC.`7517`.Key(key.bytes) == key)
     }
+
+    @Test
+    func `a key gives every member it holds`() throws {
+        let sha1 = String(repeating: "A", count: 27)
+        let sha256 = String(repeating: "A", count: 43)
+        let text =
+            #"{"kty":"oct","use":"enc","key_ops":["wrapKey","deriveBits"],"alg":"A128KW","kid":"k","x5u":"https://example.com/k","x5c":["AQID","BA=="],"x5t":""#
+            + sha1 + #"","x5t#S256":""# + sha256 + #""}"#
+        let key = try IETF.RFC.`7517`.Key(`IETF.RFC.7517 Tests`.bytes(text))
+        #expect(key.type == "oct")
+        #expect(key.use == "enc")
+        #expect(key.operations == ["wrapKey", "deriveBits"])
+        #expect(key.algorithm == "A128KW")
+        #expect(key.identifier == "k")
+        #expect(key.url.map { "\($0)" } == "https://example.com/k")
+        #expect(key.chain == [[1, 2, 3], [4]].map { $0.map(Byte.init(bitPattern:)) })
+        #expect(key.thumbprint == Array(repeating: Byte(bitPattern: 0), count: 20))
+        #expect(key.thumbprintSHA256 == Array(repeating: Byte(bitPattern: 0), count: 32))
+        #expect(key.bytes == `IETF.RFC.7517 Tests`.bytes(text))
+    }
+
+    @Test
+    func `a key without the optional members gives none of them`() throws {
+        let key = try IETF.RFC.`7517`.Key(`IETF.RFC.7517 Tests`.bytes(#"{"kty":"oct"}"#))
+        #expect(key.use == nil)
+        #expect(key.operations == nil)
+        #expect(key.algorithm == nil)
+        #expect(key.identifier == nil)
+        #expect(key.url == nil)
+        #expect(key.chain == nil)
+        #expect(key.thumbprint == nil)
+        #expect(key.thumbprintSHA256 == nil)
+    }
+
+    @Test
+    func `a key set finds a key by its identifier`() throws {
+        let set = try IETF.RFC.`7517`.Key.Set(
+            `IETF.RFC.7517 Tests`.bytes(#"{"keys":[{"kty":"oct"},{"kty":"oct","kid":"a"},{"kty":"RSA","kid":"b"}]}"#)
+        )
+        #expect(set.key(identifier: "b")?.type == "RSA")
+        #expect(set.key(identifier: "c") == nil)
+    }
 }
 
 extension `IETF.RFC.7517 Tests`.`Edge Case` {
@@ -164,5 +206,52 @@ extension `IETF.RFC.7517 Tests`.`Edge Case` {
     func `a key set ignores members that are not keys`() throws {
         let set = try IETF.RFC.`7517`.Key.Set(`IETF.RFC.7517 Tests`.bytes(#"{"keys":[{"kty":"oct"},{"kid":"x"},3]}"#))
         #expect(set.keys.count == 1)
+    }
+
+    @Test(arguments: [
+        (#"{"kid":"a"}"#, "the member 'kty' is missing"),
+        (#"{"kty":1}"#, "the member 'kty' is not a string"),
+        (#"{"kty":""}"#, "the member 'kty' is empty"),
+        (#"{"kty":"oct","use":1}"#, "the member 'use' is not a string"),
+        (#"{"kty":"oct","key_ops":"sign"}"#, "the member 'key_ops' is not an array"),
+        (#"{"kty":"oct","key_ops":[1]}"#, "the member 'key_ops' holds a value that is not a string"),
+        (#"{"kty":"oct","key_ops":["a","sign","sign"]}"#, "the member 'key_ops' holds 'sign' twice"),
+        (#"{"kty":"oct","use":"enc","key_ops":["encrypt","sign"]}"#, "the operation 'sign' does not agree with the use 'enc'"),
+        (#"{"kty":"oct","x5u":"http://a b"}"#, "the member 'x5u' is not a URI"),
+        (#"{"kty":"RSA","x5c":"AQID"}"#, "the member 'x5c' is not an array"),
+        (#"{"kty":"RSA","x5c":[]}"#, "the member 'x5c' is empty"),
+        (#"{"kty":"RSA","x5c":[1]}"#, "the member 'x5c' holds a value that is not a string"),
+        (#"{"kty":"RSA","x5c":["MII-_w"]}"#, "the member 'x5c' holds a value that is not padded Base64"),
+        (#"{"kty":"RSA","x5t":"AQAB"}"#, "the member 'x5t' has 3 bytes, not 20"),
+        (#"{"kty":"RSA","x5t#S256":"AQAB"}"#, "the member 'x5t#S256' has 3 bytes, not 32"),
+        (#"{"kty":"RSA","x5t":"AQ=="}"#, "the member 'x5t' is not unpadded Base64URL"),
+        (#"{"kty":"RSA","x5t":"+/"}"#, "the member 'x5t' is not unpadded Base64URL"),
+        ("[]", "the key is not a JSON object"),
+    ])
+    func `a key that breaks the format says where`(text: String, reason: String) {
+        let error = #expect(throws: IETF.RFC.`7517`.Error.self) { try IETF.RFC.`7517`.Key(`IETF.RFC.7517 Tests`.bytes(text)) }
+        #expect(error?.description == reason)
+    }
+
+    @Test(arguments: [
+        ("{}", "the member 'keys' is missing"),
+        (#"{"keys":{}}"#, "the member 'keys' is not an array"),
+        ("1", "the key set is not a JSON object"),
+    ])
+    func `a key set that breaks the format says where`(text: String, reason: String) {
+        let error = #expect(throws: IETF.RFC.`7517`.Error.self) { try IETF.RFC.`7517`.Key.Set(`IETF.RFC.7517 Tests`.bytes(text)) }
+        #expect(error?.description == reason)
+    }
+
+    @Test
+    func `a text that is not JSON is refused`() {
+        let error = #expect(throws: IETF.RFC.`7517`.Error.self) { try IETF.RFC.`7517`.Key(`IETF.RFC.7517 Tests`.bytes("{")) }
+        #expect(error?.reason.hasPrefix("the key is not JSON: ") == true)
+    }
+
+    @Test
+    func `a use of its own agrees with every operation`() throws {
+        let key = try IETF.RFC.`7517`.Key(`IETF.RFC.7517 Tests`.bytes(#"{"kty":"oct","use":"own","key_ops":["encrypt","sign"]}"#))
+        #expect(key.operations == ["encrypt", "sign"])
     }
 }
