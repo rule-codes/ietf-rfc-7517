@@ -1,13 +1,14 @@
 import Byte
-import Fuzz_Support
 import IETF_RFC_7517
 
 /// Reads a JSON Web Key. A key that was read is written again, and the written bytes read as the same key.
 @c(LLVMFuzzerTestOneInput)
 public func fuzz(_ data: UnsafePointer<UInt8>?, _ size: Int) -> CInt {
+    // SAFETY: libFuzzer gives `size` bytes at `data`, alive for this call.
+    let bytes = unsafe [Byte](bitPatterns: UnsafeBufferPointer(start: data, count: size))
     let key: IETF.RFC.`7517`.Key
     do throws(IETF.RFC.`7517`.Error) {
-        key = try IETF.RFC.`7517`.Key(unsafe input(data, size))
+        key = try IETF.RFC.`7517`.Key(bytes)
     } catch {
         return 0
     }

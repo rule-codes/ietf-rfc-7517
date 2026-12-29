@@ -15,29 +15,19 @@ let package = Package(
         .package(path: "../.."),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
     ],
-    targets: [
-        .target(
-            name: "Fuzz Support",
+    targets: names.map { name in
+        .executableTarget(
+            name: name,
             dependencies: [
-                .product(name: "Byte", package: "byte")
+                .product(name: "IETF RFC 7517", package: "ietf-rfc-7517"),
+                .product(name: "Byte", package: "byte"),
             ],
-            path: "Support"
+            path: "Sources/\(name)",
+            // libFuzzer holds main; the target gives it LLVMFuzzerTestOneInput. It is linked here and not by
+            // `swift build --sanitize=fuzzer`, which also links it into the macro plugins of the build.
+            swiftSettings: [.unsafeFlags(["-parse-as-library"])],
+            linkerSettings: [.unsafeFlags(["-sanitize=fuzzer"])]
         )
-    ]
-        + names.map { name in
-            .executableTarget(
-                name: name,
-                dependencies: [
-                    "Fuzz Support",
-                    .product(name: "IETF RFC 7517", package: "ietf-rfc-7517"),
-                    .product(name: "Byte", package: "byte"),
-                ],
-                path: "Sources/\(name)",
-                // libFuzzer holds main; the target gives it LLVMFuzzerTestOneInput. It is linked here and not by
-                // `swift build --sanitize=fuzzer`, which also links it into the macro plugins of the build.
-                swiftSettings: [.unsafeFlags(["-parse-as-library"])],
-                linkerSettings: [.unsafeFlags(["-sanitize=fuzzer"])]
-            )
-        },
+    },
     swiftLanguageModes: [.v6]
 )
